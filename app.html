@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>拉了么 - 每日畅快打卡</title>
+        <!-- 引入html2canvas库 -->
+        <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+        <!-- 引入QRCode.js库 -->
+        <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-size: 16px;
+        }
+        
+        header {
+            background-color: #4CAF50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .app-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .user-nickname {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+        
+        /* 页面容器 */
+        .page {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        .page.active {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* 首页样式 */
+        #home-page {
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #checkin-btn {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        #checkin-btn:hover {
+            background-color: #45a049;
+            transform: scale(1.05);
+        }
+        
+        #checkin-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        #checkin-btn.checked {
+            background-color: #8BC34A;
+        }
+        
+        #streak-count {
+            font-size: 20px;
+            font-weight: bold;
+            color: #FF9800;
+        }
+        
+        /* 日历样式 */
+        .calendar-container {
+            width: 100%;
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .calendar-nav-btn {
+            background-color: #f5f5f5;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        
+        .calendar-nav-btn:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .calendar-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+        
+        .calendar-day-header {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #666;
+            padding: 10px 0;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            font-size: 16px;
+        }
+        
+        .calendar-day:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .calendar-day.other-month {
+            color: #e0e0e0;
+        }
+        
+        .calendar-day.today {
+            background-color: #4CAF50;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .calendar-day.checked::after {
+            content: '✅';
+            position: absolute;
+            font-size: 12px;
+            bottom: 2px;
+        }
+        
+        /* 个人中心样式 */
+        #profile-page {
+            gap: 20px;
+        }
+        
+        .profile-section {
+            background-color: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: #4CAF50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .nickname-container {
+            flex: 1;
+        }
+        
+        .nickname-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .nickname-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        
+        .nickname-input:focus {
+            border-color: #4CAF50;
+        }
+        
+        .save-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background-color: #4CAF50;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .save-btn:hover {
+            background-color: #45a049;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 12px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .stool-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .stool-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .stool-type {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .stool-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+        
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+        
+        /* 弹窗通用样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 16px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        /* 打卡弹窗 */
+        .checkin-content {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        
+        .section-label {
+            font-size: 16px;
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .stool-type-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .stool-type-btn, .mood-btn {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background-color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .stool-type-btn:hover, .mood-btn:hover {
+            border-color: #4CAF50;
+        }
+        
+        .stool-type-btn.selected, .mood-btn.selected {
+            border-color: #4CAF50;
+            background-color: #e8f5e8;
+        }
+        
+        .mood-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #45a049;
+        }
+        
+        .btn-secondary {
+            background-color: #f5f5f5;
+            color: #666;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        
+        /* 分享按钮 */
+        #share-btn {
+            margin-top: 20px;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            background-color: #FF9800;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(255,152,0,0.3);
+        }
+        
+        #share-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        /* 底部导航 */
+        nav {
+            background-color: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .nav-item.active {
+            color: #4CAF50;
+        }
+        
+        .nav-item .icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        /* 模板样式（隐藏） */
+        #certificate-template, #wanted-template {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="app-title">拉了么 - 每日畅快打卡</div>
+        <div class="user-nickname" id="header-nickname">用户昵称</div>
+    </header>
+    
+    <main>
+        <!-- 首页 -->
+        <div id="home-page" class="page active">
+            <button id="checkin-btn">💩 今日已拉？</button>
+            <div id="streak-count">🔥 连续打卡 0 天</div>
+            
+            <!-- 分享成就按钮 -->
+            <button id="share-btn" style="display: none;">
+                🎉 分享成就
+            </button>
+        </div>
+        
+        <!-- 日历页 -->
+        <div id="calendar-page" class="page">
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <button id="prev-month" class="calendar-nav-btn">‹</button>
+                    <h2 class="calendar-title" id="current-month"></h2>
+                    <button id="next-month" class="calendar-nav-btn">›</button>
+                </div>
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- 日历头部 -->
+                    <div class="calendar-day-header">日</div>
+                    <div class="calendar-day-header">一</div>
+                    <div class="calendar-day-header">二</div>
+                    <div class="calendar-day-header">三</div>
+                    <div class="calendar-day-header">四</div>
+                    <div class="calendar-day-header">五</div>
+                    <div class="calendar-day-header">六</div>
+                    <!-- 日历内容将由JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 个人中心页 -->
+        <div id="profile-page" class="page">
+            <div class="profile-section">
+                <h3 class="section-title">个人信息</h3>
+                <div class="user-info">
+                    <div class="avatar">👤</div>
+                    <div class="nickname-container">
+                        <div class="nickname-label">昵称</div>
+                        <input type="text" id="nickname-input" class="nickname-input" placeholder="请输入昵称">
+                    </div>
+                </div>
+                <button id="save-nickname" class="save-btn">保存</button>
+            </div>
+            
+            <div class="profile-section">
+                <h3 class="section-title">统计数据</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-checkins">0</div>
+                        <div class="stat-label">总打卡天数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="current-streak">0</div>
+                        <div class="stat-label">当前连续</div>
+                    </div>
+                </div>
+                
+                <h4 class="section-title" style="margin-top: 20px; font-size: 16px;">便便类型统计</h4>
+                <div class="stool-stats" id="stool-stats">
+                    <!-- 统计数据将由JavaScript动态生成 -->
+                </div>
+            </div>
+            
+            <div class="profile-section">
+                <h3 class="section-title">分享应用</h3>
+                <div style="margin-bottom: 20px;">
+                    <div style="margin-bottom: 10px; font-size: 14px; color: #666;">应用URL</div>
+                    <input type="text" id="app-url" class="nickname-input" placeholder="请输入应用访问链接">
+                </div>
+                
+                <div style="margin-bottom: 20px; text-align: center;">
+                    <div id="qrcode-container" style="display: inline-block; padding: 10px; background-color: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);"></div>
+                </div>
+                
+                <button id="save-qrcode" class="save-btn">保存二维码图片</button>
+            </div>
+            
+            <div class="profile-section">
+                <h3 class="section-title">设置</h3>
+                <div class="settings-item">
+                    <span>提醒时间</span>
+                    <span style="color: #666;">08:00</span>
+                </div>
+                <div class="settings-item">
+                    <span>清除数据</span>
+                    <span style="color: #FF5722; cursor: pointer;" id="clear-data">清除</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 打卡选择弹窗 -->
+        <div id="checkin-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">记录打卡</h3>
+                    <button id="cancel-btn" class="close-btn">×</button>
+                </div>
+                
+                <div class="checkin-content">
+                    <div>
+                        <div class="section-label">选择便便类型</div>
+                        <div class="stool-type-grid">
+                            <button class="stool-type-btn" data-type="1">🟤 小钢珠（有点干）</button>
+                            <button class="stool-type-btn" data-type="4">🟡 香蕉君（完美！）</button>
+                            <button class="stool-type-btn" data-type="6">🟠 奶油蛋糕（有点软）</button>
+                            <button class="stool-type-btn" data-type="7">🔴 窜天猴（拉肚子）</button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="section-label">选择心情</div>
+                        <div class="mood-grid">
+                            <button class="mood-btn" data-mood="😊 一身轻松">😊 一身轻松</button>
+                            <button class="mood-btn" data-mood="😐 有点费劲">😐 有点费劲</button>
+                            <button class="mood-btn" data-mood="😫 痛苦面具">😫 痛苦面具</button>
+                        </div>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button id="cancel-checkin" class="btn btn-secondary">取消</button>
+                        <button id="confirm-btn" class="btn btn-primary" disabled>确认打卡</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 分享证书弹窗 -->
+        <div id="share-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">分享成就</h3>
+                    <button id="close-share" class="close-btn">×</button>
+                </div>
+                
+                <div style="margin-bottom: 20px; text-align: center;">
+                    <img id="certificate-img" style="max-width: 100%; border-radius: 8px;" />
+                </div>
+                
+                <div class="btn-group">
+                    <button id="download-btn" class="btn btn-primary">📥 保存图片</button>
+                    <button id="copy-text-btn" class="btn btn-secondary">📋 复制文案</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 便秘通缉令弹窗 -->
+        <div id="wanted-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title" style="color: #FF5722;">⚠️ 便秘通缉令 ⚠️</h3>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <div id="wanted-template" style="width: 100%; background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%); border: 4px solid #FF5722; border-radius: 12px; padding: 30px; text-align: center; font-family: 'Microsoft YaHei', sans-serif;">
+                        <h2 style="font-size: 24px; font-weight: bold; color: #FF5722; margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);">📢 便秘通缉令 📢</h2>
+                        <div style="font-size: 18px; margin-bottom: 15px; color: #333;">
+                            <strong>嫌疑人：</strong><span id="wanted-nickname"></span>
+                        </div>
+                        <div style="font-size: 18px; margin-bottom: 15px; color: #333;">
+                            <strong>失踪时间：</strong>24小时
+                        </div>
+                        <div style="font-size: 18px; margin-bottom: 20px; color: #333;">
+                            <strong>悬赏：</strong>一根香蕉🍌
+                        </div>
+                        <div style="font-size: 16px; margin-bottom: 25px; color: #666; font-style: italic;">
+                            温馨提示：今天记得打卡哦！
+                        </div>
+                        <div style="font-size: 20px; font-weight: bold; color: #FF5722; margin-bottom: 10px;">
+                            🔍 全城搜寻中 🔍
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button id="generate-wanted-btn" class="btn" style="background-color: #FF5722; color: white;">📸 生成通缉令图片</button>
+                    <button id="confess-btn" class="btn btn-primary">我忏悔，今天一定拉</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 详情弹窗 -->
+        <div id="detail-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="detail-date"></h3>
+                    <button id="close-detail" class="close-btn">×</button>
+                </div>
+                <div id="detail-content">
+                    <!-- 详情内容将由JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 通畅证书模板（隐藏） -->
+        <div id="certificate-template" style="width: 400px; background: linear-gradient(135deg, #f0fff4 0%, #e6f7ff 100%); border: 8px solid #4CAF50; border-radius: 20px; padding: 40px; text-align: center; font-family: 'Microsoft YaHei', sans-serif;">
+            <div style="font-size: 32px; font-weight: bold; color: #4CAF50; margin-bottom: 20px;">🎉 通畅证书 🎉</div>
+            <div style="font-size: 24px; color: #333; margin-bottom: 30px;">兹授予</div>
+            <div id="certificate-nickname" style="font-size: 36px; font-weight: bold; color: #FF9800; margin-bottom: 30px;">用户昵称</div>
+            <div style="font-size: 20px; color: #666; margin-bottom: 20px;">连续7天顺畅大师称号</div>
+            <div style="font-size: 18px; color: #999; margin-bottom: 40px;">恭喜您在拉了么打卡挑战中连续7天完成打卡，获得此荣誉证书！</div>
+            <div style="display: flex; justify-content: flex-end; font-size: 16px; color: #666;">
+                <div>
+                    <div>颁发日期：<span id="certificate-date"></span></div>
+                    <div style="margin-top: 5px;">拉了么打卡系统</div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <nav>
+        <div class="nav-item active" data-page="home">
+            <div class="icon">🏠</div>
+            <span>首页</span>
+        </div>
+        <div class="nav-item" data-page="calendar">
+            <div class="icon">📅</div>
+            <span>日历</span>
+        </div>
+        <div class="nav-item" data-page="profile">
+            <div class="icon">👤</div>
+            <span>我的</span>
+        </div>
+    </nav>
+    
+    <script>
+        // 初始化localStorage数据结构
+        function initUserData() {
+            // 检查用户数据是否已存在
+            if (!localStorage.getItem('userData')) {
+                // 初始化用户信息
+                const userData = {
+                    nickname: '用户昵称', // 默认昵称
+                    registerDate: new Date().toISOString().split('T')[0], // 注册日期（YYYY-MM-DD格式）
+                    streak: 0 // 初始连续打卡天数
+                };
+                localStorage.setItem('userData', JSON.stringify(userData));
+            }
+            
+            // 检查打卡记录是否已存在
+            if (!localStorage.getItem('checkinRecords')) {
+                localStorage.setItem('checkinRecords', JSON.stringify([]));
+            }
+            
+            // 检查应用设置是否已存在
+            if (!localStorage.getItem('appSettings')) {
+                const appSettings = {
+                    reminderTime: '08:00' // 默认提醒时间
+                };
+                localStorage.setItem('appSettings', JSON.stringify(appSettings));
+            }
+        }
+        
+        // 获取用户数据
+        function getUserData() {
+            return JSON.parse(localStorage.getItem('userData')) || {
+                nickname: '用户昵称',
+                registerDate: new Date().toISOString().split('T')[0],
+                streak: 0
+            };
+        }
+        
+        // 保存用户数据
+        function saveUserData(userData) {
+            localStorage.setItem('userData', JSON.stringify(userData));
+        }
+        
+        // 获取打卡记录
+        function getCheckinRecords() {
+            return JSON.parse(localStorage.getItem('checkinRecords')) || [];
+        }
+        
+        // 保存打卡记录
+        function saveCheckinRecord(stoolType, mood, notes = '') {
+            // 获取当前日期和时间
+            const now = new Date();
+            const date = now.toISOString().split('T')[0]; // YYYY-MM-DD格式
+            const time = now.toTimeString().split(' ')[0]; // HH:MM:SS格式
+            
+            // 创建打卡记录对象
+            const record = {
+                date,
+                time,
+                stoolType: parseInt(stoolType), // 确保是数字类型
+                mood,
+                notes
+            };
+            
+            // 获取现有记录
+            const records = getCheckinRecords();
+            
+            // 检查今天是否已有记录，如果有则替换
+            const todayRecordIndex = records.findIndex(item => item.date === date);
+            if (todayRecordIndex !== -1) {
+                records[todayRecordIndex] = record;
+            } else {
+                records.push(record);
+            }
+            
+            // 保存更新后的记录
+            localStorage.setItem('checkinRecords', JSON.stringify(records));
+            
+            // 重新计算连续打卡天数
+            const streak = calculateStreak();
+            
+            // 更新用户数据中的连续打卡天数
+            const userData = getUserData();
+            userData.streak = streak;
+            saveUserData(userData);
+            
+            return streak;
+        }
+        
+        // 检查今天是否已打卡
+        function hasCheckedInToday() {
+            // 获取当前日期
+            const today = new Date().toISOString().split('T')[0];
+            
+            // 获取打卡记录
+            const records = getCheckinRecords();
+            
+            // 检查是否有今天的记录
+            return records.some(item => item.date === today);
+        }
+        
+        // 计算连续打卡天数
+        function calculateStreak() {
+            // 获取打卡记录并按日期排序
+            const records = getCheckinRecords();
+            const sortedRecords = records.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            if (sortedRecords.length === 0) {
+                return 0;
+            }
+            
+            let streak = 1;
+            const today = new Date();
+            let currentDate = new Date(sortedRecords[0].date);
+            
+            // 检查最新记录是否是今天或昨天
+            const daysDiff = Math.floor((today - currentDate) / (1000 * 60 * 60 * 24));
+            if (daysDiff > 1) {
+                return 0;
+            }
+            
+            // 遍历记录，计算连续天数
+            for (let i = 1; i < sortedRecords.length; i++) {
+                const prevDate = new Date(sortedRecords[i - 1].date);
+                const nextDate = new Date(sortedRecords[i].date);
+                const diffDays = Math.floor((prevDate - nextDate) / (1000 * 60 * 60 * 24));
+                
+                if (diffDays === 1) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+            
+            return streak;
+        }
+        
+        // 计算统计数据
+        function calculateStats() {
+            const records = getCheckinRecords();
+            const totalCheckins = records.length;
+            const streak = calculateStreak();
+            
+            // 计算便便类型统计
+            const stoolStats = {
+                1: 0, // 🟤 小钢珠
+                4: 0, // 🟡 香蕉君
+                6: 0, // 🟠 奶油蛋糕
+                7: 0  // 🔴 窜天猴
+            };
+            
+            records.forEach(record => {
+                if (stoolStats.hasOwnProperty(record.stoolType)) {
+                    stoolStats[record.stoolType]++;
+                }
+            });
+            
+            return {
+                totalCheckins,
+                streak,
+                stoolStats
+            };
+        }
+        
+        // 简单路由实现
+        function navigateTo(pageId) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // 显示目标页面
+            document.getElementById(`${pageId}-page`).classList.add('active');
+            
+            // 更新导航状态
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+            
+            // 如果切换到日历页，重新生成日历
+            if (pageId === 'calendar') {
+                generateCalendar();
+            }
+            
+            // 如果切换到个人中心页，更新数据
+            if (pageId === 'profile') {
+                updateProfileData();
+            }
+        }
+        
+        // 初始化应用
+        function initApp() {
+            initUserData();
+            updateHomePage();
+            updateHeader();
+            initEventListeners();
+            checkInterruptedCheckin();
+        }
+        
+        // 更新首页
+        function updateHomePage() {
+            const userData = getUserData();
+            const isCheckedIn = hasCheckedInToday();
+            const streak = userData.streak;
+            
+            const checkinBtn = document.getElementById('checkin-btn');
+            const streakCount = document.getElementById('streak-count');
+            const shareBtn = document.getElementById('share-btn');
+            
+            // 更新打卡按钮
+            if (isCheckedIn) {
+                checkinBtn.textContent = '✅ 今日已拉';
+                checkinBtn.classList.add('checked');
+                checkinBtn.disabled = true;
+            } else {
+                checkinBtn.textContent = '💩 今日已拉？';
+                checkinBtn.classList.remove('checked');
+                checkinBtn.disabled = false;
+            }
+            
+            // 更新连续天数
+            streakCount.textContent = `🔥 连续打卡 ${streak} 天`;
+            
+            // 显示/隐藏分享按钮
+            if (streak >= 7) {
+                shareBtn.style.display = 'block';
+            } else {
+                shareBtn.style.display = 'none';
+            }
+        }
+        
+        // 更新头部昵称
+        function updateHeader() {
+            const userData = getUserData();
+            document.getElementById('header-nickname').textContent = userData.nickname;
+        }
+        
+        // 更新个人中心数据
+        function updateProfileData() {
+            const userData = getUserData();
+            const stats = calculateStats();
+            
+            // 更新昵称输入框
+            document.getElementById('nickname-input').value = userData.nickname;
+            
+            // 更新统计数据
+            document.getElementById('total-checkins').textContent = stats.totalCheckins;
+            document.getElementById('current-streak').textContent = stats.streak;
+            
+            // 更新便便类型统计
+            const stoolStats = document.getElementById('stool-stats');
+            const stoolTypes = {
+                1: { color: '#8B4513', name: '🟤 小钢珠' },
+                4: { color: '#FFD700', name: '🟡 香蕉君' },
+                6: { color: '#FFA500', name: '🟠 奶油蛋糕' },
+                7: { color: '#FF4500', name: '🔴 窜天猴' }
+            };
+            
+            stoolStats.innerHTML = '';
+            for (const [type, count] of Object.entries(stats.stoolStats)) {
+                const stoolItem = document.createElement('div');
+                stoolItem.className = 'stool-item';
+                stoolItem.innerHTML = `
+                    <div class="stool-type">
+                        <div class="stool-color" style="background-color: ${stoolTypes[type].color};"></div>
+                        <span>${stoolTypes[type].name}</span>
+                    </div>
+                    <span style="font-weight: bold;">${count}次</span>
+                `;
+                stoolStats.appendChild(stoolItem);
+            }
+        }
+        
+        // 初始化事件监听器
+        function initEventListeners() {
+            // 导航点击事件
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const pageId = item.dataset.page;
+                    navigateTo(pageId);
+                });
+            });
+            
+            // 打卡按钮点击事件
+            document.getElementById('checkin-btn').addEventListener('click', () => {
+                showModal('checkin-modal');
+            });
+            
+            // 分享按钮点击事件
+            document.getElementById('share-btn').addEventListener('click', () => {
+                showShareModal();
+            });
+            
+            // 个人中心保存按钮点击事件
+            document.getElementById('save-nickname').addEventListener('click', () => {
+                const nicknameInput = document.getElementById('nickname-input');
+                const newNickname = nicknameInput.value.trim();
+                if (newNickname) {
+                    const userData = getUserData();
+                    userData.nickname = newNickname;
+                    saveUserData(userData);
+                    updateHeader();
+                    alert('昵称已更新！');
+                }
+            });
+            
+            // 清除数据按钮点击事件
+            document.getElementById('clear-data').addEventListener('click', () => {
+                if (confirm('确定要清除所有数据吗？此操作不可恢复！')) {
+                    localStorage.clear();
+                    initUserData();
+                    updateHomePage();
+                    updateProfileData();
+                    updateHeader();
+                    alert('数据已清除！');
+                }
+            });
+            
+            // 弹窗关闭事件
+            document.querySelectorAll('.close-btn, #cancel-btn, #cancel-checkin').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const modal = btn.closest('.modal');
+                    if (modal) {
+                        modal.classList.remove('active');
+                    }
+                });
+            });
+            
+            // 点击弹窗外部关闭
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('active');
+                    }
+                });
+            });
+            
+            // 便便类型选择事件
+            document.querySelectorAll('.stool-type-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // 移除其他按钮的选中状态
+                    document.querySelectorAll('.stool-type-btn').forEach(b => {
+                        b.classList.remove('selected');
+                    });
+                    // 设置当前按钮的选中状态
+                    btn.classList.add('selected');
+                    // 检查是否可以提交
+                    checkSubmitable();
+                });
+            });
+            
+            // 心情选择事件
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // 移除其他按钮的选中状态
+                    document.querySelectorAll('.mood-btn').forEach(b => {
+                        b.classList.remove('selected');
+                    });
+                    // 设置当前按钮的选中状态
+                    btn.classList.add('selected');
+                    // 检查是否可以提交
+                    checkSubmitable();
+                });
+            });
+            
+            // 确认打卡按钮点击事件
+            document.getElementById('confirm-btn').addEventListener('click', () => {
+                const selectedStoolType = document.querySelector('.stool-type-btn.selected');
+                const selectedMood = document.querySelector('.mood-btn.selected');
+                
+                if (selectedStoolType && selectedMood) {
+                    const stoolType = selectedStoolType.dataset.type;
+                    const mood = selectedMood.dataset.mood;
+                    
+                    saveCheckinRecord(stoolType, mood);
+                    hideModal('checkin-modal');
+                    updateHomePage();
+                }
+            });
+        }
+        
+        // 显示弹窗
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+        
+        // 隐藏弹窗
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+        
+        // 检查是否可以提交
+        function checkSubmitable() {
+            const selectedStoolType = document.querySelector('.stool-type-btn.selected');
+            const selectedMood = document.querySelector('.mood-btn.selected');
+            const confirmBtn = document.getElementById('confirm-btn');
+            
+            if (selectedStoolType && selectedMood) {
+                confirmBtn.disabled = false;
+            } else {
+                confirmBtn.disabled = true;
+            }
+        }
+        
+        // 日历相关功能
+        let currentYear = new Date().getFullYear();
+        let currentMonth = new Date().getMonth();
+        
+        // 生成日历
+        function generateCalendar() {
+            const calendarGrid = document.getElementById('calendar-grid');
+            const currentMonthTitle = document.getElementById('current-month');
+            
+            // 清空日历内容（保留头部）
+            while (calendarGrid.children.length > 7) {
+                calendarGrid.removeChild(calendarGrid.lastChild);
+            }
+            
+            // 更新标题
+            const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+            currentMonthTitle.textContent = `${currentYear}年${monthNames[currentMonth]}`;
+            
+            // 获取当月第一天和最后一天
+            const firstDay = new Date(currentYear, currentMonth, 1);
+            const lastDay = new Date(currentYear, currentMonth + 1, 0);
+            
+            // 获取当月第一天是星期几（0-6，0是周日）
+            const startDay = firstDay.getDay();
+            
+            // 获取当月天数
+            const daysInMonth = lastDay.getDate();
+            
+            // 获取上个月最后一天
+            const prevMonthLastDay = new Date(currentYear, currentMonth, 0).getDate();
+            
+            // 生成日历格子
+            
+            // 生成上个月的日期
+            for (let i = startDay - 1; i >= 0; i--) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day other-month';
+                dayElement.textContent = prevMonthLastDay - i;
+                calendarGrid.appendChild(dayElement);
+            }
+            
+            // 生成当月的日期
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dayElement = document.createElement('div');
+                const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                const record = getRecordByDate(dateStr);
+                const isToday = new Date().toDateString() === new Date(currentYear, currentMonth, i).toDateString();
+                
+                dayElement.className = 'calendar-day';
+                if (isToday) {
+                    dayElement.classList.add('today');
+                }
+                if (record) {
+                    dayElement.classList.add('checked');
+                }
+                
+                dayElement.textContent = i;
+                dayElement.dataset.date = dateStr;
+                
+                // 添加点击事件
+                dayElement.addEventListener('click', () => {
+                    showDetail(dateStr);
+                });
+                
+                calendarGrid.appendChild(dayElement);
+            }
+            
+            // 生成下个月的日期，填满剩余格子
+            const remainingDays = 42 - (startDay + daysInMonth); // 6行×7列=42个格子
+            for (let i = 1; i <= remainingDays; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day other-month';
+                dayElement.textContent = i;
+                calendarGrid.appendChild(dayElement);
+            }
+        }
+        
+        // 获取指定日期的打卡记录
+        function getRecordByDate(dateStr) {
+            const records = getCheckinRecords();
+            return records.find(record => record.date === dateStr);
+        }
+        
+        // 显示详情弹窗
+        function showDetail(dateStr) {
+            const record = getRecordByDate(dateStr);
+            const detailDate = document.getElementById('detail-date');
+            const detailContent = document.getElementById('detail-content');
+            
+            detailDate.textContent = dateStr;
+            
+            if (record) {
+                detailContent.innerHTML = `
+                    <div class="detail-item" style="margin-bottom: 15px; font-size: 16px;">
+                        <div style="color: #666; margin-bottom: 5px;">打卡时间</div>
+                        <div style="font-weight: bold; color: #333;">${record.time}</div>
+                    </div>
+                    <div class="detail-item" style="margin-bottom: 15px; font-size: 16px;">
+                        <div style="color: #666; margin-bottom: 5px;">便便类型</div>
+                        <div style="font-weight: bold; color: #333;">${getStoolTypeName(record.stoolType)}</div>
+                    </div>
+                    <div class="detail-item" style="margin-bottom: 15px; font-size: 16px;">
+                        <div style="color: #666; margin-bottom: 5px;">心情</div>
+                        <div style="font-weight: bold; color: #333;">${record.mood}</div>
+                    </div>
+                `;
+            } else {
+                detailContent.innerHTML = `
+                    <div style="text-align: center; color: #666; padding: 20px 0;">
+                        当天没有打卡记录
+                    </div>
+                `;
+            }
+            
+            showModal('detail-modal');
+        }
+        
+        // 获取便便类型名称
+        function getStoolTypeName(type) {
+            const typeNames = {
+                1: '🟤 小钢珠（有点干）',
+                4: '🟡 香蕉君（完美！）',
+                6: '🟠 奶油蛋糕（有点软）',
+                7: '🔴 窜天猴（拉肚子）'
+            };
+            return typeNames[type] || '未知类型';
+        }
+        
+        // 分享相关功能
+        function showShareModal() {
+            const userData = getUserData();
+            const certificateNickname = document.getElementById('certificate-nickname');
+            const certificateDate = document.getElementById('certificate-date');
+            
+            certificateNickname.textContent = userData.nickname;
+            certificateDate.textContent = new Date().toLocaleDateString('zh-CN');
+            
+            generateCertificate().then(() => {
+                showModal('share-modal');
+            });
+        }
+        
+        // 生成证书图片
+        async function generateCertificate() {
+            try {
+                const certificateTemplate = document.getElementById('certificate-template');
+                const canvas = await html2canvas(certificateTemplate, {
+                    scale: 2, // 提高图片质量
+                    useCORS: true,
+                    logging: false
+                });
+                
+                // 转换为图片URL
+                const certificateImg = document.getElementById('certificate-img');
+                certificateImg.src = canvas.toDataURL('image/png');
+            } catch (error) {
+                console.error('生成证书失败:', error);
+                alert('生成证书失败，请重试');
+            }
+        }
+        
+        // 下载证书图片
+        function downloadCertificate() {
+            const certificateImg = document.getElementById('certificate-img');
+            if (certificateImg.src) {
+                const userData = getUserData();
+                const link = document.createElement('a');
+                link.href = certificateImg.src;
+                link.download = `通畅证书_${userData.nickname}_${new Date().toISOString().split('T')[0]}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+        
+        // 复制分享文案
+        function copyShareText() {
+            const userData = getUserData();
+            const shareText = `🎉 我在拉了么打卡挑战中连续打卡${userData.streak}天，获得了"连续7天顺畅大师"称号！\n快来一起加入这个有趣的打卡活动吧！`;
+            
+            // 使用Clipboard API复制文本
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(shareText).then(() => {
+                    alert('分享文案已复制到剪贴板！');
+                }).catch(err => {
+                    console.error('复制失败:', err);
+                    fallbackCopyText(shareText);
+                });
+            } else {
+                fallbackCopyText(shareText);
+            }
+        }
+        
+        // 降级复制方案
+        function fallbackCopyText(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-999999px';
+            textarea.style.top = '-999999px';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                alert('分享文案已复制到剪贴板！');
+            } catch (err) {
+                console.error('复制失败:', err);
+                alert('复制失败，请手动复制文案');
+            }
+            
+            document.body.removeChild(textarea);
+        }
+        
+        // 中断打卡检查
+        function checkInterruptedCheckin() {
+            // 获取当前日期
+            const today = new Date();
+            const todayStr = today.toISOString().split('T')[0];
+            
+            // 获取昨天日期
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = yesterday.toISOString().split('T')[0];
+            
+            // 获取上次打开时间
+            const lastOpenTime = localStorage.getItem('lastOpenTime');
+            const lastOpenDateStr = lastOpenTime ? new Date(lastOpenTime).toISOString().split('T')[0] : null;
+            
+            // 检查昨天是否打卡
+            const yesterdayRecord = getRecordByDate(yesterdayStr);
+            
+            // 只有当上次打开时间不是今天，且昨天没有打卡时，才显示通缉令
+            if (lastOpenDateStr !== todayStr && !yesterdayRecord) {
+                showWantedModal();
+            }
+            
+            // 更新上次打开时间
+            localStorage.setItem('lastOpenTime', new Date().toISOString());
+        }
+        
+        // 显示通缉令弹窗
+        function showWantedModal() {
+            const userData = getUserData();
+            const wantedNickname = document.getElementById('wanted-nickname');
+            wantedNickname.textContent = userData.nickname;
+            showModal('wanted-modal');
+        }
+        
+        // 生成通缉令图片
+        async function generateWantedImage() {
+            try {
+                const wantedTemplate = document.getElementById('wanted-template');
+                const canvas = await html2canvas(wantedTemplate, {
+                    scale: 2, // 提高图片质量
+                    useCORS: true,
+                    logging: false
+                });
+                
+                // 转换为图片URL并下载
+                const userData = getUserData();
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = `便秘通缉令_${userData.nickname}_${new Date().toISOString().split('T')[0]}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } catch (error) {
+                console.error('生成通缉令失败:', error);
+                alert('生成通缉令失败，请重试');
+            }
+        }
+        
+        // 初始化应用
+        initApp();
+        
+        // 额外事件监听器
+        
+        // 下载按钮点击事件
+        document.getElementById('download-btn').addEventListener('click', downloadCertificate);
+        
+        // 复制分享文案按钮点击事件
+        document.getElementById('copy-text-btn').addEventListener('click', copyShareText);
+        
+        // 生成通缉令图片按钮点击事件
+        document.getElementById('generate-wanted-btn').addEventListener('click', generateWantedImage);
+        
+        // 忏悔按钮点击事件
+        document.getElementById('confess-btn').addEventListener('click', () => {
+            hideModal('wanted-modal');
+        });
+        
+        // 日历导航按钮点击事件
+        document.getElementById('prev-month').addEventListener('click', () => {
+            currentMonth--;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            generateCalendar();
+        });
+        
+        document.getElementById('next-month').addEventListener('click', () => {
+            currentMonth++;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            generateCalendar();
+        });
+    </script>
+</body>
+</html>

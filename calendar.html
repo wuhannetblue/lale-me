@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拉了么 - 日历</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            background-color: #4CAF50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .app-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .user-nickname {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+        
+        #checkin-btn {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        #checkin-btn:hover {
+            background-color: #45a049;
+            transform: scale(1.05);
+        }
+        
+        #checkin-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        #checkin-btn.checked {
+            background-color: #8BC34A;
+        }
+        
+        #streak-count {
+            font-size: 20px;
+            font-weight: bold;
+            color: #FF9800;
+        }
+        
+        nav {
+            background-color: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .nav-item.active {
+            color: #4CAF50;
+        }
+        
+        .nav-item .icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .nav-item span {
+            font-size: 16px;
+        }
+        
+        /* 日历样式 */
+        .calendar-container {
+            width: 100%;
+            max-width: 500px;
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .calendar-nav-btn {
+            background-color: #f5f5f5;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        
+        .calendar-nav-btn:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .calendar-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+        
+        .calendar-day-header {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #666;
+            padding: 10px 0;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            font-size: 16px;
+        }
+        
+        .calendar-day:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .calendar-day.other-month {
+            color: #e0e0e0;
+        }
+        
+        .calendar-day.today {
+            background-color: #4CAF50;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .calendar-day.checked::after {
+            content: '✅';
+            position: absolute;
+            font-size: 12px;
+            bottom: 2px;
+        }
+        
+        /* 详情弹窗 */
+        #detail-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 16px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .detail-item {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .detail-label {
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .detail-value {
+            font-weight: bold;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="app-title">拉了么 - 每日畅快打卡</div>
+        <div class="user-nickname">用户昵称</div>
+    </header>
+    
+    <main>
+        <div class="calendar-container">
+            <div class="calendar-header">
+                <button id="prev-month" class="calendar-nav-btn">‹</button>
+                <h2 class="calendar-title" id="current-month"></h2>
+                <button id="next-month" class="calendar-nav-btn">›</button>
+            </div>
+            <div class="calendar-grid" id="calendar-grid">
+                <!-- 日历头部 -->
+                <div class="calendar-day-header">日</div>
+                <div class="calendar-day-header">一</div>
+                <div class="calendar-day-header">二</div>
+                <div class="calendar-day-header">三</div>
+                <div class="calendar-day-header">四</div>
+                <div class="calendar-day-header">五</div>
+                <div class="calendar-day-header">六</div>
+                <!-- 日历内容将由JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <!-- 详情弹窗 -->
+        <div id="detail-modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="detail-date"></h3>
+                    <button id="close-detail" class="close-btn">×</button>
+                </div>
+                <div id="detail-content">
+                    <!-- 详情内容将由JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <nav>
+        <div class="nav-item">
+            <div class="icon">🏠</div>
+            <span>首页</span>
+        </div>
+        <div class="nav-item active">
+            <div class="icon">📅</div>
+            <span>日历</span>
+        </div>
+        <div class="nav-item">
+            <div class="icon">👤</div>
+            <span>我的</span>
+        </div>
+    </nav>
+    
+    <script>
+        // 获取DOM元素
+        const prevMonthBtn = document.getElementById('prev-month');
+        const nextMonthBtn = document.getElementById('next-month');
+        const currentMonthTitle = document.getElementById('current-month');
+        const calendarGrid = document.getElementById('calendar-grid');
+        const detailModal = document.getElementById('detail-modal');
+        const closeDetailBtn = document.getElementById('close-detail');
+        const detailDate = document.getElementById('detail-date');
+        const detailContent = document.getElementById('detail-content');
+        
+        // 当前显示的月份和年份
+        let currentDate = new Date();
+        let currentYear = currentDate.getFullYear();
+        let currentMonth = currentDate.getMonth();
+        
+        // 获取打卡记录
+        function getCheckinRecords() {
+            return JSON.parse(localStorage.getItem('checkinRecords')) || [];
+        }
+        
+        // 获取指定日期的打卡记录
+        function getRecordByDate(dateStr) {
+            const records = getCheckinRecords();
+            return records.find(record => record.date === dateStr);
+        }
+        
+        // 格式化日期为YYYY-MM-DD
+        function formatDate(year, month, day) {
+            return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        }
+        
+        // 生成日历
+        function generateCalendar() {
+            // 清空日历内容（保留头部）
+            while (calendarGrid.children.length > 7) {
+                calendarGrid.removeChild(calendarGrid.lastChild);
+            }
+            
+            // 更新标题
+            const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+            currentMonthTitle.textContent = `${currentYear}年${monthNames[currentMonth]}`;
+            
+            // 获取当月第一天和最后一天
+            const firstDay = new Date(currentYear, currentMonth, 1);
+            const lastDay = new Date(currentYear, currentMonth + 1, 0);
+            
+            // 获取当月第一天是星期几（0-6，0是周日）
+            const startDay = firstDay.getDay();
+            
+            // 获取当月天数
+            const daysInMonth = lastDay.getDate();
+            
+            // 获取上个月最后一天
+            const prevMonthLastDay = new Date(currentYear, currentMonth, 0).getDate();
+            
+            // 生成日历格子
+            let dayCount = 1;
+            
+            // 生成上个月的日期
+            for (let i = startDay - 1; i >= 0; i--) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day other-month';
+                dayElement.textContent = prevMonthLastDay - i;
+                calendarGrid.appendChild(dayElement);
+            }
+            
+            // 生成当月的日期
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dayElement = document.createElement('div');
+                const dateStr = formatDate(currentYear, currentMonth, i);
+                const record = getRecordByDate(dateStr);
+                const isToday = currentDate.toDateString() === new Date(currentYear, currentMonth, i).toDateString();
+                
+                dayElement.className = 'calendar-day';
+                if (isToday) {
+                    dayElement.classList.add('today');
+                }
+                if (record) {
+                    dayElement.classList.add('checked');
+                }
+                
+                dayElement.textContent = i;
+                dayElement.dataset.date = dateStr;
+                
+                // 添加点击事件
+                dayElement.addEventListener('click', () => {
+                    showDetail(dateStr);
+                });
+                
+                calendarGrid.appendChild(dayElement);
+            }
+            
+            // 生成下个月的日期，填满剩余格子
+            const remainingDays = 42 - (startDay + daysInMonth); // 6行×7列=42个格子
+            for (let i = 1; i <= remainingDays; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day other-month';
+                dayElement.textContent = i;
+                calendarGrid.appendChild(dayElement);
+            }
+        }
+        
+        // 显示详情弹窗
+        function showDetail(dateStr) {
+            const record = getRecordByDate(dateStr);
+            detailDate.textContent = dateStr;
+            
+            if (record) {
+                detailContent.innerHTML = `
+                    <div class="detail-item">
+                        <div class="detail-label">时间</div>
+                        <div class="detail-value">${record.time}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">便便类型</div>
+                        <div class="detail-value">${getStoolTypeName(record.stoolType)}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">心情</div>
+                        <div class="detail-value">${record.mood}</div>
+                    </div>
+                `;
+            } else {
+                detailContent.innerHTML = `
+                    <div style="text-align: center; color: #666; padding: 20px 0;">
+                        当天没有打卡记录
+                    </div>
+                `;
+            }
+            
+            detailModal.style.display = 'flex';
+        }
+        
+        // 隐藏详情弹窗
+        function hideDetail() {
+            detailModal.style.display = 'none';
+        }
+        
+        // 获取便便类型名称
+        function getStoolTypeName(type) {
+            const typeNames = {
+                1: '🟤 小钢珠（有点干）',
+                4: '🟡 香蕉君（完美！）',
+                6: '🟠 奶油蛋糕（有点软）',
+                7: '🔴 窜天猴（拉肚子）'
+            };
+            return typeNames[type] || '未知类型';
+        }
+        
+        // 切换到上个月
+        function prevMonth() {
+            currentMonth--;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            generateCalendar();
+        }
+        
+        // 切换到下个月
+        function nextMonth() {
+            currentMonth++;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            generateCalendar();
+        }
+        
+        // 初始化日历
+        generateCalendar();
+        
+        // 添加事件监听器
+        prevMonthBtn.addEventListener('click', prevMonth);
+        nextMonthBtn.addEventListener('click', nextMonth);
+        closeDetailBtn.addEventListener('click', hideDetail);
+        
+        // 点击弹窗外部关闭弹窗
+        detailModal.addEventListener('click', (e) => {
+            if (e.target === detailModal) {
+                hideDetail();
+            }
+        });
+        
+        // 导航点击事件
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const text = item.querySelector('span').textContent;
+                if (text === '首页') {
+                    window.location.href = 'index.html';
+                } else if (text === '我的') {
+                    // 这里可以添加我的页面链接
+                }
+            });
+        });
+    </script>
+</body>
+</html>
